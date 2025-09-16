@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAlert - Smarter Medicine Reminders</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4e73df;
+            --secondary: #6f42c1;
+            --success: #1cc88a;
+            --info: #36b9cc;
+            --warning: #f6c23e;
+            --danger: #e74a3b;
+            --light: #f8f9fc;
+            --dark: #5a5c69;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: white;
+        }
+        
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+        
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+        
+        .app-logo {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .app-name {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            animation: fadeIn 1.5s ease-in;
+        }
+        
+        .app-tagline {
+            font-size: 1.2rem;
+            opacity: 0;
+            animation: fadeIn 1s ease-in 1s forwards;
+        }
+        
+        /* Login Form */
+        #login-section {
+            display: none;
+            padding: 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.3);
+            padding: 2rem;
+            color: #333;
+        }
+        
+        /* Dashboard */
+        #dashboard {
+            display: none;
+            padding: 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.3);
+            overflow: hidden;
+            margin-bottom: 2rem;
+            color: #333;
+        }
+        
+        .navbar {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            padding: 15px 20px;
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-bottom: 20px;
+            border: none;
+        }
+        
+        .card-header {
+            background: linear-gradient(180deg, var(--light) 0%, #fff 100%);
+            border-bottom: 1px solid #e3e6f0;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5fc8;
+            border-color: #3a5fc8;
+        }
+        
+        .medicine-card {
+            border-left: 4px solid var(--primary);
+            transition: transform 0.2s;
+        }
+        
+        .medicine-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .due-soon {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .missed {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .taken {
+            border-left: 4px solid var(--success);
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .dashboard-stat {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        .stat-medicines {
+            background: linear-gradient(90deg, var(--primary) 0%, #3a5fc8 100%);
+        }
+        
+        .stat-due {
+            background: linear-gradient(90deg, var(--warning) 0%, #f4b619 100%);
+        }
+        
+        .stat-missed {
+            background: linear-gradient(90deg, var(--danger) 0%, #d52a1a 100%);
+        }
+        
+        .stat-taken {
+            background: linear-gradient(90deg, var(--success) 0%, #17a673 100%);
+        }
+        
+        .notification-panel {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .app-name {
+                font-size: 2.5rem;
+            }
+            
+            .app-logo {
+                font-size: 4rem;
+            }
+            
+            .dashboard-stat {
+                margin-bottom: 15px;
+            }
+        }
+        
+        /* Form Steps */
+        .form-step {
+            display: none;
+        }
+        
+        .form-step.active {
+            display: block;
+            animation: slideUp 0.5s ease forwards;
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 15px;
+            max-width: 350px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            border-left: 4px solid var(--danger);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            color: #333;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification-icon {
+            font-size: 1.5rem;
+            margin-right: 15px;
+            color: var(--danger);
+        }
+        
+        /* Form elements with gradient theme */
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.25rem rgba(78, 115, 223, 0.25);
+        }
+        
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.25rem rgba(78, 115, 223, 0.25);
+        }
+        
+        .btn-outline-primary {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        /* AI Assistant Styles */
+        .ai-assistant {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .ai-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .ai-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .ai-button i {
+            font-size: 24px;
+        }
+        
+        .ai-chat-container {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 350px;
+            height: 450px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .ai-chat-container.open {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .ai-chat-header {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .ai-chat-header h5 {
+            margin: 0;
+            font-size: 16px;
+        }
+        
+        .ai-chat-close {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .ai-chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            animation: fadeIn 0.3s ease;
+            line-height: 1.4;
+        }
+        
+        .message.user {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.ai {
+            align-self: flex-start;
+            background: #f0f2f5;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .ai-chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #eaeaea;
+            background: white;
+        }
+        
+        .ai-chat-input input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 10px 15px;
+            outline: none;
+        }
+        
+        .ai-chat-input button {
+            margin-left: 10px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            margin-top: 5px;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #888;
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: typingAnimation 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typingAnimation {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+        
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .suggestion-chip {
+            background: #e9ecef;
+            border: none;
+            border-radius: 16px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .suggestion-chip:hover {
+            background: #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="app-logo">
+                <i class="fas fa-pills"></i>
+            </div>
+            <h1 class="app-name">MediAlert</h1>
+            <p class="app-tagline">Smarter Medicine Reminders</p>
+        </div>
+    </div>
+
+    <!-- Login/Registration Section -->
+    <section id="login-section">
+        <div class="form-container">
+            <div class="text-center mb-4">
+                <h2 style="color: var(--primary);">Welcome to MediAlert</h2>
+                <p class="text-muted">Please set up your account to get started</p>
+            </div>
+            
+            <form id="user-setup-form">
+                <!-- Step 1: Personal Details -->
+                <div class="form-step active" id="step-1">
+                    <h4 class="mb-4" style="color: var(--primary);">Personal Information</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="age" class="form-label">Age</label>
+                            <input type="number" class="form-control" id="age" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email (optional)</label>
+                            <input type="email" class="form-control" id="email">
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next</button>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Medicine Details -->
+                <div class="form-step" id="step-2">
+                    <h4 class="mb-4" style="color: var(--primary);">Medicine Information</h4>
+                    
+                    <div id="medicines-container">
+                        <div class="medicine-entry card p-3 mb-3">
+                            <div class="row">
+                                <div class="col-md-5 mb-3">
+                                    <label class="form-label">Medicine Name</label>
+                                    <input type="text" class="form-control medicine-name" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Dosage</label>
+                                    <input type="text" class="form-control dosage" placeholder="e.g., 500mg" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Schedule</label>
+                                    <select class="form-select schedule" required>
+                                        <option value="">Select schedule</option>
+                                        <option value="once">Once daily</option>
+                                        <option value="twice">Twice daily</option>
+                                        <option value="thrice">Three times daily</option>
+                                        <option value="custom">Custom</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row custom-time-row" style="display: none;">
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label">Custom Times (comma separated)</label>
+                                    <input type="text" class="form-control custom-times" placeholder="e.g., 8:00, 14:00, 20:00">
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label">Time (optional)</label>
+                                    <textarea class="form-control instructions" rows="2"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary" onclick="nextStep(1)">Previous</button>
+                        <div>
+                            <button type="button" class="btn btn-outline-primary me-2" onclick="addMedicineField()">
+                                <i class="fas fa-plus me-1"></i> Add Another Medicine
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="nextStep(3)">Next</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Emergency Contacts -->
+                <div class="form-step" id="step-3">
+                    <h4 class="mb-4" style="color: var(--primary);">Emergency Contacts</h4>
+                    <p class="text-muted mb-4">These people will be notified if you miss your medication</p>
+                    
+                    <div id="contacts-container">
+                        <div class="contact-entry card p-3 mb-3">
+                            <div class="row">
+                                <div class="col-md-5 mb-3">
+                                    <label class="form-label">Contact Name</label>
+                                    <input type="text" class="form-control contact-name" required>
+                                </div>
+                                <div class="col-md-5 mb-3">
+                                    <label class="form-label">Phone Number</label>
+                                    <input type="tel" class="form-control contact-phone" required>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <label class="form-label">Relationship</label>
+                                    <input type="text" class="form-control relationship" placeholder="e.g., Son" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary" onclick="nextStep(2)">Previous</button>
+                        <div>
+                            <button type="button" class="btn btn-outline-primary me-2" onclick="addContactField()">
+                                <i class="fas fa-plus me-1"></i> Add Another Contact
+                            </button>
+                            <button type="submit" class="btn btn-success" onclick="populateMedicineData()">
+                                <i class="fas fa-check me-1"></i> Complete Setup
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard">
+        <div class="app-container">
+            <nav class="navbar">
+                <div class="container-fluid">
+                    <a class="navbar-brand text-white" href="#">
+                        <i class="fas fa-pills me-2"></i>
+                        <strong>MediAlert</strong>
+                    </a>
+                    <div class="d-flex text-white">
+                        <div class="dropdown me-3">
+                            <a class="btn btn-light position-relative" href="#" role="button" id="notificationDropdown" data-bs-toggle="dropdown">
+                                <i class="fas fa-bell text-dark"></i>
+                                <span class="notification-badge">3</span>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end notification-panel" aria-labelledby="notificationDropdown">
+                                <h6 class="dropdown-header">Notifications</h6>
+                                <a class="dropdown-item" href="#">
+                                    <div class="text-danger">
+                                        <i class="fas fa-exclamation-circle me-1"></i>
+                                        <strong>Metformin</strong> was missed 30 minutes ago
+                                    </div>
+                                    <small class="text-muted">10:30 AM</small>
+                                </a>
+                                <a class="dropdown-item" href="#">
+                                    <div class="text-warning">
+                                        <i class="fas fa-clock me-1"></i>
+                                        <strong>Paracetmol</strong> is due in 15 minutes
+                                    </div>
+                                    <small class="text-muted">11:15 AM</small>
+                                </a>                                
+                            </div>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i> <span id="user-display-name">User</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid p-4">
+                <!-- Dashboard Stats -->
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6">
+                        <div class="dashboard-stat stat-medicines">
+                            <div class="stat-content">
+                                <div class="stat-number">2</div>
+                                <div class="stat-label">Active Medicines</div>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="fas fa-pills fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="dashboard-stat stat-due">
+                            <div class="stat-content">
+                                <div class="stat-number">1</div>
+                                <div class="stat-label">Due Soon</div>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="fas fa-clock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="dashboard-stat stat-missed">
+                            <div class="stat-content">
+                                <div class="stat-number">1</div>
+                                <div class="stat-label">Missed Today</div>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="fas fa-exclamation-triangle fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="dashboard-stat stat-taken">
+                            <div class="stat-content">
+                                <div class="stat-number">0</div>
+                                <div class="stat-label">Taken Today</div>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="fas fa-check-circle fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Medicine List -->
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Today's Medicine Schedule</h5>
+                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMedicineModal">
+                                    <i class="fas fa-plus me-1"></i> Add Medicine
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="medicine-card card mb-3 due-soon" id="medicine-card1" style="display:none">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="card-title">Lipitor</h5>
+                                                <p class="card-text mb-1 card-text1">Dosage: 20mg</p>
+                                                <p class="card-text mb-1 card-text2">Due: 11:30 AM</p>
+                                                <p class="card-text"><small class="text-warning"><i class="fas fa-clock me-1"></i> Due in 15 minutes</small></p>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-success me-1" onclick="markTaken(this)"><i class="fas fa-check me-1"></i> Taken</button>
+                                                <button class="btn btn-warning" onclick="snoozeMedicine(1)"><i class="fas fa-times me-1"></i> Snooze</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="medicine-card card mb-3 missed" id="medicine-card2" style="display:none">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="card-title">Metformin</h5>
+                                                <p class="card-text mb-1 card-text1">Dosage: 500mg</p>
+                                                <p class="card-text mb-1">Due: 10:00 AM</p>
+                                                <p class="card-text"><small class="text-danger"><i class="fas fa-exclamation-circle me-1"></i> Missed 30 minutes ago</small></p>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-success me-1" onclick="markTaken(this)"><i class="fas fa-check me-1"></i> Taken</button>
+                                                <button class="btn btn-secondary" onclick="dismissAlert(2)"><i class="fas fa-times me-1"></i> Dismiss</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+								
+								 <div class="medicine-card card mb-3 missed" id="medicine-card3" style="display:none">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="card-title">Metformin</h5>
+                                                <p class="card-text mb-1 card-text1">Dosage: 500mg</p>
+                                                <p class="card-text mb-1">Due: 10:00 AM</p>
+                                                <p class="card-text"><small class="text-danger"><i class="fas fa-exclamation-circle me-1"></i> Missed 30 minutes ago</small></p>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-success me-1" onclick="markTaken(this)"><i class="fas fa-check me-1"></i> Taken</button>
+                                                <button class="btn btn-secondary" onclick="dismissAlert(2)"><i class="fas fa-times me-1"></i> Dismiss</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+								<div class="medicine-card card mb-3 taken" id="medicine-card4" style="display:none">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="card-title">Vitamin D</h5>
+                                                <p class="card-text mb-1 card-text1">Dosage: 1000IU</p>
+                                                <p class="card-text mb-1">Due: 9:00 AM</p>
+                                                <p class="card-text"><small class="text-success"><i class="fas fa-check-circle me-1"></i> Taken on time</small></p>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-outline-secondary" onclick="logAgain(3)">Log Again</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+								
+								
+								<div class="medicine-card card mb-3 taken" id="medicine-card5" style="display:none">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="card-title">Vitamin D</h5>
+                                                <p class="card-text mb-1 card-text1">Dosage: 1000IU</p>
+                                                <p class="card-text mb-1">Due: 9:00 AM</p>
+                                                <p class="card-text"><small class="text-success"><i class="fas fa-check-circle me-1"></i> Taken on time</small></p>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-outline-secondary" onclick="logAgain(3)">Log Again</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+								
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sidebar -->
+                    <div class="col-lg-4">
+                        <!-- Upcoming Medications -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">Upcoming Medications</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                                    <div>Paracetmol (500mg)</div>
+                                    <div class="text-warning">11:30 AM</div>
+                                </div>                                
+                            </div>
+                        </div>
+                        
+                        <!-- Emergency Contacts -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Emergency Contacts</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="bg-primary rounded-circle p-2 me-3">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">Dr. Ramesh Iyer</p>
+                                        <small class="text-muted">General Physician – 📞 +91 98765 11223</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="bg-success rounded-circle p-2 me-3">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">Dr. Anita Deshmukh</p>
+                                        <small class="text-muted">Family Doctor – 📞 +91 91234 88990</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-info rounded-circle p-2 me-3">
+                                        <i class="fas fa-user-nurse text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">Dr. Arjun Kapoor</p>
+                                        <small class="text-muted">Family Medicine Specialist – 📞 +91 99880 66551</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Notification -->
+    <div class="notification" id="missed-medication-notification">
+        <div class="notification-icon">
+            <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="notification-content">
+            <h6>Missed Medication Alert!</h6>
+            <p>You missed your Metformin dose at 10:00 AM. Emergency contacts have been notified.</p>
+        </div>
+    </div>
+
+    <!-- AI Assistant -->
+    <div class="ai-assistant">
+        <div class="ai-chat-container" id="ai-chat-container">
+            <div class="ai-chat-header">
+                <h5>MediAlert Assistant</h5>
+                <button class="ai-chat-close" id="ai-chat-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="ai-chat-messages" id="ai-chat-messages">
+                <div class="message ai">
+                    Hi there! I'm your MediAlert assistant. How can I help you with your medications today?
+                    <div class="suggestion-chips">
+                        <button class="suggestion-chip" onclick="sendSuggestion('What medications are due today?')">Due today</button>
+                        <button class="suggestion-chip" onclick="sendSuggestion('Tell me about my medications')">Medicine info</button>
+                        <button class="suggestion-chip" onclick="sendSuggestion('Set a new reminder')">New reminder</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ai-chat-input">
+                <input type="text" id="ai-chat-input" placeholder="Type your message...">
+                <button id="ai-chat-send">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+        <button class="ai-button" id="ai-button">
+            <i class="fas fa-robot"></i>
+        </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simulate database
+        var userData = {
+            personal: {},
+            medicines: [],
+            contacts: []
+        };
+		
+		
+
+        // DOM elements
+        const splashScreen = document.getElementById('splash-screen');
+        const loginSection = document.getElementById('login-section');
+        const dashboard = document.getElementById('dashboard');
+        const notification = document.getElementById('missed-medication-notification');
+        
+        // AI Assistant elements
+        const aiButton = document.getElementById('ai-button');
+        const aiChatContainer = document.getElementById('ai-chat-container');
+        const aiChatClose = document.getElementById('ai-chat-close');
+        const aiChatMessages = document.getElementById('ai-chat-messages');
+        const aiChatInput = document.getElementById('ai-chat-input');
+        const aiChatSend = document.getElementById('ai-chat-send');
+
+        // Show splash screen first, then login form
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                splashScreen.style.opacity = '0';
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                    loginSection.style.display = 'block';
+                }, 500);
+            }, 3000);
+        });
+
+        // Form navigation
+        function nextStep(step) {
+            document.querySelectorAll('.form-step').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(`step-${step}`).classList.add('active');
+        }
+
+        // Add medicine field
+        function addMedicineField() {
+            const container = document.getElementById('medicines-container');
+            const newEntry = document.createElement('div');
+            newEntry.className = 'medicine-entry card p-3 mb-3';
+            newEntry.innerHTML = `
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label">Medicine Name</label>
+                        <input type="text" class="form-control medicine-name" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Dosage</label>
+                        <input type="text" class="form-control dosage" placeholder="e.g., 500mg" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Schedule</label>
+                        <select class="form-select schedule" onchange="toggleCustomTime(this)" required>
+                            <option value="">Select schedule</option>
+                            <option value="once">Once daily</option>
+                            <option value="twice">Twice daily</option>
+                            <option value="thrice">Three times daily</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="row custom-time-row" style="display: none;">
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Custom Times (comma separated)</label>
+                        <input type="text" class="form-control custom-times" placeholder="e.g., 8:00, 14:00, 20:00">
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Instructions (optional)</label>
+                        <textarea class="form-control instructions" rows="2"></textarea>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn btn-sm btn-danger align-self-end" onclick="removeField(this, 'medicine')">
+                    <i class="fas fa-trash me-1"></i> Remove
+                </button>
+            `;
+            container.appendChild(newEntry);
+        }
+
+        // Add contact field
+        function addContactField() {
+            const container = document.getElementById('contacts-container');
+            const newEntry = document.createElement('div');
+            newEntry.className = 'contact-entry card p-3 mb-3';
+            newEntry.innerHTML = `
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label">Contact Name</label>
+                        <input type="text" class="form-control contact-name" required>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control contact-phone" required>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Relationship</label>
+                        <input type="text" class="form-control relationship" placeholder="e.g., Son" required>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn btn-sm btn-danger align-self-end" onclick="removeField(this, 'contact')">
+                    <i class="fas fa-trash me-1"></i> Remove
+                </button>
+            `;
+            container.appendChild(newEntry);
+        }
+
+        // Remove field
+        function removeField(button, type) {
+            if (type === 'medicine' && document.querySelectorAll('.medicine-entry').length <= 1) {
+                alert('You need at least one medicine entry.');
+                return;
+            }
+            
+            if (type === 'contact' && document.querySelectorAll('.contact-entry').length <= 1) {
+                alert('You need at least one emergency contact.');
+                return;
+            }
+            
+            button.closest('.medicine-entry')?.remove();
+            button.closest('.contact-entry')?.remove();
+        }
+
+        // Toggle custom time field
+        function toggleCustomTime(select) {
+            const customTimeRow = select.closest('.medicine-entry').querySelector('.custom-time-row');
+            customTimeRow.style.display = select.value === 'custom' ? 'block' : 'none';
+        }
+
+        // Form submission
+        document.getElementById('user-setup-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Collect personal data
+            userData.personal = {
+                name: document.getElementById('name').value,
+                age: document.getElementById('age').value,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value
+            };
+            
+            // Collect medicines
+            userData.medicines = [];
+            document.querySelectorAll('.medicine-entry').forEach(entry => {
+                userData.medicines.push({
+                    name: entry.querySelector('.medicine-name').value,
+                    dosage: entry.querySelector('.dosage').value,
+                    schedule: entry.querySelector('.schedule').value,
+                    customTimes: entry.querySelector('.custom-times')?.value || '',
+                    instructions: entry.querySelector('.instructions').value
+                });
+            });
+            
+            // Collect contacts
+            userData.contacts = [];
+            document.querySelectorAll('.contact-entry').forEach(entry => {
+                userData.contacts.push({
+                    name: entry.querySelector('.contact-name').value,
+                    phone: entry.querySelector('.contact-phone').value,
+                    relationship: entry.querySelector('.relationship').value
+                });
+            });
+            
+            // In a real app, you would send this data to your backend
+            console.log('User data to be saved:', userData);
+			
+			//Loading medicine data dynamically...
+			
+			var medcines = userData.medicines;
+			//alert("medcines..."+JSON.stringify(medcines));
+			//alert("medcines.length...."+medcines.length)
+			
+			medcines.forEach((item, index) => {
+			//	alert("item..."+item.name);
+				if(index == 0){
+				var  med1 = document.getElementById('medicine-card1')
+				  med1.style.display='block';
+				  
+				  med1.querySelector('.card-title').textContent  = item.name;
+				  med1.querySelector('.card-text1').textContent  = "Dosage: "+item.dosage+"mg";
+			
+				  
+				}
+				if(index == 1){
+				 var  med2 = document.getElementById('medicine-card2')
+				 med2.style.display='block';
+				 med2.querySelector('.card-title').textContent  = item.name;
+				 med2.querySelector('.card-text1').textContent  = "Dosage: "+item.dosage+"mg";
+				}
+				if(index == 2){
+				 var  med3 =  document.getElementById('medicine-card3');
+				 med3.style.display='block';
+				  med3.querySelector('.card-title').textContent  = item.name;
+				 med3.querySelector('.card-text1').textContent  = "Dosage: "+item.dosage+"mg";
+				}
+				
+				if(index == 3){
+				 var  med4 =  document.getElementById('medicine-card4');
+				 med4.style.display='block';
+				 med4.querySelector('.card-title').textContent  = item.name;
+				 med4.querySelector('.card-text1').textContent  = "Dosage: "+item.dosage+"mg";
+				}
+				
+				if(index == 4){
+				 var  med5 =  document.getElementById('medicine-card5');
+				 med5.style.display='block';
+				 med5.querySelector('.card-title').textContent  = item.name;
+				 med5.querySelector('.card-text1').textContent  = "Dosage: "+item.dosage+"mg";
+				}
+				
+			});
+			
+			//document.getElementById('medicine-card2').style.display='none';
+			//document.getElementById('medicine-card3').style.display='none';
+			
+            
+            // Show dashboard
+            loginSection.style.display = 'none';
+            dashboard.style.display = 'block';
+            document.getElementById('user-display-name').textContent = userData.personal.name;
+            
+            // Simulate missed medication notification after a delay
+            setTimeout(() => {
+                notification.classList.add('show');
+                
+                // Simulate notifying emergency contacts
+                console.log('Notifying emergency contacts about missed medication:');
+                userData.contacts.forEach(contact => {
+                    console.log(`Notifying ${contact.name} (${contact.relationship}) at ${contact.phone}`);
+                });
+            }, 5000);
+        });
+
+        // Dashboard functions
+        function markTaken(id) {
+            alert(`Medicine marked as taken. This would update the database.`);
+			const box = id.closest('.card-body');; // Gets the first one
+			if (box) {
+			  box.remove();
+			}
+        }
+
+        function snoozeMedicine(id) {
+            alert(`Medicine ${id} snoozed for 10 minutes.`);
+        }
+
+        function dismissAlert(id) {
+            alert(`Alert for medicine ${id} dismissed.`);
+        }
+
+        function logAgain(id) {
+            alert(`Logging medicine ${id} again.`);
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                dashboard.style.display = 'none';
+                loginSection.style.display = 'block';
+                
+                // Reset form to step 1
+                document.querySelectorAll('.form-step').forEach(el => {
+                    el.classList.remove('active');
+                });
+                document.getElementById('step-1').classList.add('active');
+            }
+        }
+		
+		function populateMedicineData(){
+			//alert("function data..");
+			
+			
+		}
+		
+		// AI Assistant functionality
+        aiButton.addEventListener('click', () => {
+            aiChatContainer.classList.toggle('open');
+        });
+
+        aiChatClose.addEventListener('click', () => {
+            aiChatContainer.classList.remove('open');
+        });
+
+        aiChatSend.addEventListener('click', sendMessage);
+        aiChatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function sendMessage() {
+            const message = aiChatInput.value.trim();
+            if (message) {
+                addMessage(message, 'user');
+                aiChatInput.value = '';
+                
+                // Simulate AI typing
+                const typingIndicator = document.createElement('div');
+                typingIndicator.className = 'typing-indicator';
+                typingIndicator.innerHTML = `
+                    <div class="message ai">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                `;
+                aiChatMessages.appendChild(typingIndicator);
+                aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+                
+                // Simulate AI response after a delay
+                setTimeout(() => {
+                    typingIndicator.remove();
+                    generateAIResponse(message);
+                }, 1500);
+            }
+        }
+
+        function sendSuggestion(suggestion) {
+            aiChatInput.value = suggestion;
+            sendMessage();
+        }
+
+        function addMessage(text, sender) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${sender}`;
+            messageElement.textContent = text;
+            aiChatMessages.appendChild(messageElement);
+            aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+        }
+
+        function generateAIResponse(userMessage) {
+            let response = '';
+            
+            // Simple response logic based on keywords
+            if (userMessage.toLowerCase().includes('hello') || userMessage.toLowerCase().includes('hi')) {
+                response = "Hello! I'm your MediAlert assistant. How can I help you with your medications today?";
+            } else if (userMessage.toLowerCase().includes('due today')) {
+                response = "Based on your schedule, you have medications due today. Let me check your reminders...";
+            } else if (userMessage.toLowerCase().includes('medication') || userMessage.toLowerCase().includes('medicine')) {
+                response = "I can help you with information about your medications, side effects, and proper usage. Which medication are you asking about?";
+            } else if (userMessage.toLowerCase().includes('set a reminder') || userMessage.toLowerCase().includes('new reminder')) {
+                response = "I can help you set a new medication reminder. Please specify the medicine name, dosage, and schedule.";
+            } else if (userMessage.toLowerCase().includes('thank')) {
+                response = "You're welcome! Is there anything else I can help you with regarding your medications?";
+            } else {
+                response = "I'm here to help you manage your medications. You can ask me about your medication schedule, information about your medicines, or set new reminders.";
+            }
+            
+            addMessage(response, 'ai');
+            
+            // Add suggestion chips for follow-up questions
+            if (!userMessage.toLowerCase().includes('thank')) {
+                const suggestionChips = document.createElement('div');
+                suggestionChips.className = 'suggestion-chips';
+                suggestionChips.innerHTML = `
+                    <button class="suggestion-chip" onclick="sendSuggestion('What medications are due tomorrow?')">Due tomorrow</button>
+                    <button class="suggestion-chip" onclick="sendSuggestion('Tell me about medication interactions')">Interactions</button>
+                    <button class="suggestion-chip" onclick="sendSuggestion('How do I take my medication correctly?')">Usage tips</button>
+                `;
+                
+                const lastMessage = aiChatMessages.lastChild;
+                lastMessage.appendChild(suggestionChips);
+            }
+        }
+		
+    </script>
+</body>
+</html>
